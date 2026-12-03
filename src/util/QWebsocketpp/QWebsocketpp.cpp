@@ -373,8 +373,9 @@ void QWebsocketpp::open(const QNetworkRequest &request)
 	if (client_is_tls) {
 		wss_client = std::make_shared<tls_client>();
 		wss_client->init_asio();
-		wss_client->clear_access_channels(websocketpp::log::alevel::frame_header |
-						  websocketpp::log::alevel::frame_payload);
+		wss_client->clear_access_channels(
+			websocketpp::log::alevel::frame_header |
+			websocketpp::log::alevel::frame_payload);
 		wss_client->set_tls_init_handler(
 			std::bind(&on_tls_init, std::placeholders::_1,
 				  request.url().host().toStdString(),
@@ -437,8 +438,9 @@ void QWebsocketpp::open(const QNetworkRequest &request)
 	} else {
 		ws_client = std::make_shared<no_tls_client>();
 		ws_client->init_asio();
-		ws_client->clear_access_channels(websocketpp::log::alevel::frame_header |
-						 websocketpp::log::alevel::frame_payload);
+		ws_client->clear_access_channels(
+			websocketpp::log::alevel::frame_header |
+			websocketpp::log::alevel::frame_payload);
 		ws_client->set_message_handler(std::bind(
 			&QWebsocketpp::onMessage, this, std::placeholders::_1,
 			std::placeholders::_2));

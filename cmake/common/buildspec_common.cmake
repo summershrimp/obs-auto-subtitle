@@ -55,7 +55,7 @@ function(_check_deps_version version)
   endforeach()
 endfunction()
 
-# Build and install the public OBS SDK; this plugin does not use the OBS frontend.
+# The SDK Development component exports both libobs and obs-frontend-api.
 function(_setup_obs_studio)
   if(OS_WINDOWS)
     set(_obs_platform_args -G "${CMAKE_GENERATOR}" -A "${CMAKE_GENERATOR_PLATFORM}")
@@ -64,29 +64,25 @@ function(_setup_obs_studio)
     endif()
   elseif(OS_MACOS)
     string(REPLACE ";" "\\;" _obs_architectures "${CMAKE_OSX_ARCHITECTURES}")
-    set(_obs_platform_args -G Xcode
-      "-DCMAKE_OSX_ARCHITECTURES:STRING=${_obs_architectures}"
-      "-DCMAKE_OSX_DEPLOYMENT_TARGET:STRING=${CMAKE_OSX_DEPLOYMENT_TARGET}")
+    set(_obs_platform_args -G Xcode "-DCMAKE_OSX_ARCHITECTURES:STRING=${_obs_architectures}"
+                           "-DCMAKE_OSX_DEPLOYMENT_TARGET:STRING=${CMAKE_OSX_DEPLOYMENT_TARGET}")
   endif()
 
   set(_obs_source_dir "${dependencies_dir}/${_obs_destination}")
   set(_obs_build_dir "${_obs_source_dir}/build_${arch}")
   message(STATUS "Configure ${label} (${arch})")
   execute_process(
-    COMMAND "${CMAKE_COMMAND}" -S "${_obs_source_dir}" -B "${_obs_build_dir}" ${_obs_platform_args}
-      -DENABLE_FRONTEND:BOOL=OFF -DENABLE_CORE_MODULES:BOOL=OFF -DENABLE_SCRIPTING:BOOL=OFF
-      -DENABLE_BROWSER:BOOL=OFF -DOBS_VERSION_OVERRIDE:STRING=${_obs_version}
-      "-DCMAKE_PREFIX_PATH:STRING=${CMAKE_PREFIX_PATH}"
-    COMMAND_ERROR_IS_FATAL ANY)
+    COMMAND
+      "${CMAKE_COMMAND}" -S "${_obs_source_dir}" -B "${_obs_build_dir}" ${_obs_platform_args}
+      -DENABLE_FRONTEND:BOOL=OFF -DENABLE_CORE_MODULES:BOOL=OFF -DENABLE_SCRIPTING:BOOL=OFF -DENABLE_BROWSER:BOOL=OFF
+      -DOBS_VERSION_OVERRIDE:STRING=${_obs_version} "-DCMAKE_PREFIX_PATH:STRING=${CMAKE_PREFIX_PATH}"
+      COMMAND_ERROR_IS_FATAL ANY)
 
   message(STATUS "Build and install ${label} (${arch})")
-  execute_process(
-    COMMAND "${CMAKE_COMMAND}" --build "${_obs_build_dir}" --target libobs --config Release --parallel 3
-    COMMAND_ERROR_IS_FATAL ANY)
-  execute_process(
-    COMMAND "${CMAKE_COMMAND}" --install "${_obs_build_dir}" --component Development --config Release
-      --prefix "${dependencies_dir}"
-    COMMAND_ERROR_IS_FATAL ANY)
+  execute_process(COMMAND "${CMAKE_COMMAND}" --build "${_obs_build_dir}" --target obs-frontend-api --config Release
+                          --parallel 3 COMMAND_ERROR_IS_FATAL ANY)
+  execute_process(COMMAND "${CMAKE_COMMAND}" --install "${_obs_build_dir}" --component Development --config Release
+                          --prefix "${dependencies_dir}" COMMAND_ERROR_IS_FATAL ANY)
 endfunction()
 
 # _check_dependencies: Fetch and extract pre-built OBS build dependencies

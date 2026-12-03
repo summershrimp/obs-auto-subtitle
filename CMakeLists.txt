@@ -43,9 +43,8 @@ set(BUILD_SHARED_LIBS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 FetchContent_MakeAvailable(cpr)
 
-target_link_libraries(
-  ${CMAKE_PROJECT_NAME}
-  PRIVATE OpenSSL::SSL OpenSSL::Crypto websocketpp::websocketpp Asio::Asio cpr::cpr)
+target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE OpenSSL::SSL OpenSSL::Crypto websocketpp::websocketpp Asio::Asio
+                                                    cpr::cpr)
 
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE ASIO_STANDALONE)
 target_include_directories(
@@ -94,8 +93,8 @@ if(AUTOSUB_BUILD_TESTS)
   target_link_libraries(autosub-module-smoke PRIVATE OBS::libobs Qt6::Core)
   add_test(
     NAME autosub-module-smoke
-    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mock-funasr.py"
-            "$<TARGET_FILE:autosub-module-smoke>" "$<TARGET_FILE:${CMAKE_PROJECT_NAME}>" "${CMAKE_CURRENT_SOURCE_DIR}/data"
-            "${AUTOSUB_TEST_GRAPHICS_MODULE}")
+    COMMAND
+      "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mock-funasr.py" "$<TARGET_FILE:autosub-module-smoke>"
+      "$<TARGET_FILE:${CMAKE_PROJECT_NAME}>" "${CMAKE_CURRENT_SOURCE_DIR}/data" "${AUTOSUB_TEST_GRAPHICS_MODULE}")
   set_tests_properties(autosub-module-smoke PROPERTIES TIMEOUT 30)
 endif()

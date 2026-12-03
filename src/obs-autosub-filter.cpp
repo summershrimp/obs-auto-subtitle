@@ -261,7 +261,8 @@ void autosub_filter_update(void *data, obs_data_t *settings)
 
 	const char *text_source_name =
 		obs_data_get_string(settings, PROP_TARGET_TEXT_SOURCE);
-	bool valid_text_source = *text_source_name && strcmp(text_source_name, "none") != 0;
+	bool valid_text_source = *text_source_name &&
+				 strcmp(text_source_name, "none") != 0;
 	obs_weak_source_t *old_weak_text_source = NULL;
 	s->text_source_update_lock.lock();
 	if (!valid_text_source) {
@@ -392,7 +393,8 @@ void autosub_filter_update(void *data, obs_data_t *settings)
 
 	const char *trans_source_name =
 		obs_data_get_string(settings, PROP_TRANS_TARGET_TEXT_SOURCE);
-	valid_text_source = *trans_source_name && strcmp(trans_source_name, "none") != 0;
+	valid_text_source = *trans_source_name &&
+			    strcmp(trans_source_name, "none") != 0;
 	obs_weak_source_t *old_weak_trans_source = NULL;
 	s->trans_source_update_lock.lock();
 	if (!valid_text_source) {
@@ -567,10 +569,11 @@ struct obs_audio_data *autosub_filter_audio(void *data,
 					   audio->frames);
 	// The resampler owns its output buffer and will reuse it. Queue an
 	// owning copy so ASR providers never receive a dangling audio pointer.
-	const QByteArray pcm = ok && out_samples
-				       ? QByteArray(reinterpret_cast<const char *>(output[0]),
-						    out_samples * sizeof(int16_t))
-				       : QByteArray();
+	const QByteArray pcm =
+		ok && out_samples
+			? QByteArray(reinterpret_cast<const char *>(output[0]),
+				     out_samples * sizeof(int16_t))
+			: QByteArray();
 	s->resampler_update_lock.unlock();
 	if (!pcm.isEmpty()) {
 		std::lock_guard<std::mutex> lock(s->lock_asr);
