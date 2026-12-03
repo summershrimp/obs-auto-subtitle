@@ -58,10 +58,14 @@ endfunction()
 # Build and install the public OBS SDK; this plugin does not use the OBS frontend.
 function(_setup_obs_studio)
   if(OS_WINDOWS)
-    set(_obs_platform_args -G "${CMAKE_GENERATOR}" -A "${CMAKE_GENERATOR_PLATFORM}" -T "${CMAKE_GENERATOR_TOOLSET}")
+    set(_obs_platform_args -G "${CMAKE_GENERATOR}" -A "${CMAKE_GENERATOR_PLATFORM}")
+    if(CMAKE_GENERATOR_TOOLSET)
+      list(APPEND _obs_platform_args -T "${CMAKE_GENERATOR_TOOLSET}")
+    endif()
   elseif(OS_MACOS)
+    string(REPLACE ";" "\\;" _obs_architectures "${CMAKE_OSX_ARCHITECTURES}")
     set(_obs_platform_args -G Xcode
-      "-DCMAKE_OSX_ARCHITECTURES:STRING=${CMAKE_OSX_ARCHITECTURES}"
+      "-DCMAKE_OSX_ARCHITECTURES:STRING=${_obs_architectures}"
       "-DCMAKE_OSX_DEPLOYMENT_TARGET:STRING=${CMAKE_OSX_DEPLOYMENT_TARGET}")
   endif()
 
