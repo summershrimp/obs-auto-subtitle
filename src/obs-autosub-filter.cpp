@@ -35,10 +35,9 @@ const char *autosub_filter_getname(void *data)
 static bool add_sources(void *data, obs_source_t *source)
 {
 	obs_property_t *sources = (obs_property_t *)data;
-	auto source_id = obs_source_get_id(source);
-	if (strcmp(source_id, "text_ft2_source_v2") != 0 &&
-	    strcmp(source_id, "text_gdiplus_v2") != 0 &&
-	    strcmp(source_id, "text_gdiplus_v3") != 0) {
+	const char *source_id = obs_source_get_unversioned_id(source);
+	if (!source_id || (strcmp(source_id, "text_ft2_source") != 0 &&
+			   strcmp(source_id, "text_gdiplus") != 0)) {
 		return true;
 	}
 
@@ -262,17 +261,17 @@ void autosub_filter_update(void *data, obs_data_t *settings)
 
 	const char *text_source_name =
 		obs_data_get_string(settings, PROP_TARGET_TEXT_SOURCE);
-	bool valid_text_source = strcmp(text_source_name, "none") != 0;
+	bool valid_text_source = *text_source_name && strcmp(text_source_name, "none") != 0;
 	obs_weak_source_t *old_weak_text_source = NULL;
 	s->text_source_update_lock.lock();
 	if (!valid_text_source) {
+		s->text_source_name.clear();
 		if (s->text_source) {
 			old_weak_text_source = s->text_source;
 			s->text_source = NULL;
 		}
 	} else {
-		if (!s->text_source_name ||
-		    strcmp(s->text_source_name, text_source_name) != 0) {
+		if (s->text_source_name != text_source_name) {
 			if (s->text_source) {
 				old_weak_text_source = s->text_source;
 				s->text_source = NULL;
@@ -318,14 +317,9 @@ void autosub_filter_update(void *data, obs_data_t *settings)
 	}
 
 	std::function<void(QString)> setText([=](QString str) {
-		obs_weak_source_t *text_source = nullptr;
 		s->text_source_update_lock.lock();
-		text_source = s->text_source;
+		auto target = obs_weak_source_get_source(s->text_source);
 		s->text_source_update_lock.unlock();
-		if (!text_source) {
-			return;
-		}
-		auto target = obs_weak_source_get_source(text_source);
 		if (!target) {
 			return;
 		}
@@ -334,6 +328,7 @@ void autosub_filter_update(void *data, obs_data_t *settings)
 		const char *out_str = stdstr.c_str();
 		obs_data_set_string(text_settings, "text", out_str);
 		obs_source_update(target, text_settings);
+		obs_data_release(text_settings);
 		obs_source_release(target);
 	});
 	if (s->asr) {
@@ -397,17 +392,17 @@ void autosub_filter_update(void *data, obs_data_t *settings)
 
 	const char *trans_source_name =
 		obs_data_get_string(settings, PROP_TRANS_TARGET_TEXT_SOURCE);
-	valid_text_source = strcmp(trans_source_name, "none") != 0;
+	valid_text_source = *trans_source_name && strcmp(trans_source_name, "none") != 0;
 	obs_weak_source_t *old_weak_trans_source = NULL;
 	s->trans_source_update_lock.lock();
 	if (!valid_text_source) {
+		s->trans_source_name.clear();
 		if (s->trans_source) {
 			old_weak_trans_source = s->trans_source;
 			s->trans_source = NULL;
 		}
 	} else {
-		if (!s->trans_source_name ||
-		    strcmp(s->trans_source_name, trans_source_name) != 0) {
+		if (s->trans_source_name != trans_source_name) {
 			if (s->trans_source) {
 				old_weak_trans_source = s->trans_source;
 				s->trans_source = NULL;
@@ -424,15 +419,10 @@ void autosub_filter_update(void *data, obs_data_t *settings)
 	}
 
 	std::function<void(QString)> setTransText([=](QString str) {
-		obs_weak_source_t *trans_source = nullptr;
 		blog(LOG_INFO, "TransResult: %s", str.toStdString().c_str());
 		s->trans_source_update_lock.lock();
-		trans_source = s->trans_source;
+		auto target = obs_weak_source_get_source(s->trans_source);
 		s->trans_source_update_lock.unlock();
-		if (!trans_source) {
-			return;
-		}
-		auto target = obs_weak_source_get_source(trans_source);
 		if (!target) {
 			return;
 		}
@@ -440,6 +430,7 @@ void autosub_filter_update(void *data, obs_data_t *settings)
 		obs_data_set_string(text_settings, "text",
 				    str.toUtf8().toStdString().c_str());
 		obs_source_update(target, text_settings);
+		obs_data_release(text_settings);
 		obs_source_release(target);
 	});
 
@@ -574,12 +565,17 @@ struct obs_audio_data *autosub_filter_audio(void *data,
 	bool ok = audio_resampler_resample(s->resampler, output, &out_samples,
 					   &ts_offset, audio->data,
 					   audio->frames);
+	// The resampler owns its output buffer and will reuse it. Queue an
+	// owning copy so ASR providers never receive a dangling audio pointer.
+	const QByteArray pcm = ok && out_samples
+				       ? QByteArray(reinterpret_cast<const char *>(output[0]),
+						    out_samples * sizeof(int16_t))
+				       : QByteArray();
 	s->resampler_update_lock.unlock();
-	if (ok) {
-		s->lock_asr.lock();
-		emit s->asr->sendAudioMessage((const char *)(output[0]),
-					      out_samples * 2);
-		s->lock_asr.unlock();
+	if (!pcm.isEmpty()) {
+		std::lock_guard<std::mutex> lock(s->lock_asr);
+		if (s->asr)
+			emit s->asr->sendAudioMessage(pcm);
 	}
 	return audio;
 }
@@ -593,9 +589,9 @@ static void autosub_filter_tick(void *data, float seconds)
 
 	s->text_source_update_lock.lock();
 
-	if (s->text_source_name && !s->text_source) {
+	if (!s->text_source_name.empty() && !s->text_source) {
 		if (t - s->text_source_last_update > 3000000000) {
-			new_name = bstrdup(s->text_source_name);
+			new_name = bstrdup(s->text_source_name.c_str());
 			s->text_source_last_update = t;
 		}
 	}
@@ -612,8 +608,7 @@ static void autosub_filter_tick(void *data, float seconds)
 
 		s->text_source_update_lock.lock();
 
-		if (s->text_source_name &&
-		    strcmp(s->text_source_name, new_name) == 0) {
+		if (s->text_source_name == new_name) {
 			s->text_source = weak_target_source;
 			weak_target_source = NULL;
 		}
@@ -631,9 +626,9 @@ static void autosub_filter_tick(void *data, float seconds)
 
 	s->trans_source_update_lock.lock();
 
-	if (s->trans_source_name && !s->trans_source) {
+	if (!s->trans_source_name.empty() && !s->trans_source) {
 		if (t - s->trans_source_last_update > 3000000000) {
-			new_name = bstrdup(s->trans_source_name);
+			new_name = bstrdup(s->trans_source_name.c_str());
 			s->trans_source_last_update = t;
 		}
 	}
@@ -650,8 +645,7 @@ static void autosub_filter_tick(void *data, float seconds)
 
 		s->trans_source_update_lock.lock();
 
-		if (s->trans_source_name &&
-		    strcmp(s->trans_source_name, new_name) == 0) {
+		if (s->trans_source_name == new_name) {
 			s->trans_source = weak_target_source;
 			weak_target_source = NULL;
 		}
@@ -681,6 +675,7 @@ static void autosub_filter_tick(void *data, float seconds)
 					obs_source_get_settings(target);
 				obs_data_set_string(text_settings, "text", "");
 				obs_source_update(target, text_settings);
+				obs_data_release(text_settings);
 				obs_source_release(target);
 			}
 		}
@@ -696,6 +691,7 @@ static void autosub_filter_tick(void *data, float seconds)
 					obs_source_get_settings(target);
 				obs_data_set_string(text_settings, "text", "");
 				obs_source_update(target, text_settings);
+				obs_data_release(text_settings);
 				obs_source_release(target);
 			}
 		}

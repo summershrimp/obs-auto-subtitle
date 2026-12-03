@@ -44,9 +44,9 @@ MSSAPI::MSSAPI(const QString &lang, QObject *parent)
 		&MSSAPI::onSendAudioMessage);
 }
 
-void MSSAPI::onSendAudioMessage(const char *data, unsigned long size)
+void MSSAPI::onSendAudioMessage(const QByteArray &pcm)
 {
-	this->mssapi->pcm_data(data, size);
+	this->mssapi->pcm_data(pcm.constData(), static_cast<unsigned long>(pcm.size()));
 }
 
 void MSSAPI::onStart() {}

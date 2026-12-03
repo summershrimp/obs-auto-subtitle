@@ -1,11 +1,11 @@
-cmake_minimum_required(VERSION 3.16...3.26)
+cmake_minimum_required(VERSION 3.28...3.30)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/common/bootstrap.cmake" NO_POLICY_SCOPE)
 
 project(${_name} VERSION ${_version})
 
-set(ENABLE_FRONTEND_API "Use obs-frontend-api for UI functionality" OFF)
-set(ENABLE_QT "Use Qt functionality" ON)
+option(AUTOSUB_AUTO_FETCH_OBS "Download and build the pinned OBS SDK on Windows and macOS" ON)
+option(AUTOSUB_BUILD_TESTS "Build the OBS module integration test" OFF)
 
 include(compilerconfig)
 include(defaults)
@@ -13,26 +13,10 @@ include(helpers)
 
 add_library(${CMAKE_PROJECT_NAME} MODULE)
 
-find_package(libobs REQUIRED)
-target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE OBS::libobs)
-
-if(ENABLE_FRONTEND_API)
-  find_package(obs-frontend-api REQUIRED)
-  target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE OBS::obs-frontend-api)
-endif()
-
-if(ENABLE_QT)
-  find_qt(COMPONENTS Widgets Core Network)
-  target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE Qt::Core Qt::Widgets Qt::Network)
-  target_compile_options(
-    ${CMAKE_PROJECT_NAME} PRIVATE $<$<C_COMPILER_ID:Clang,AppleClang>:-Wno-quoted-include-in-framework-header
-                                  -Wno-comma>)
-  set_target_properties(
-    ${CMAKE_PROJECT_NAME}
-    PROPERTIES AUTOMOC ON
-               AUTOUIC ON
-               AUTORCC ON)
-endif()
+find_package(libobs 33 REQUIRED CONFIG)
+find_package(Qt6 REQUIRED COMPONENTS Core Network Widgets)
+target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE OBS::libobs Qt6::Core Qt6::Network Qt6::Widgets)
+set_target_properties(${CMAKE_PROJECT_NAME} PROPERTIES AUTOMOC ON)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake/Modules")
 
@@ -43,26 +27,25 @@ find_package(websocketpp REQUIRED)
 find_package(Asio REQUIRED)
 
 # Find OpenSSL
-set(OPENSSL_USE_STATIC_LIBS TRUE)
+if(WIN32 OR APPLE)
+  set(OPENSSL_USE_STATIC_LIBS TRUE)
+endif()
 find_package(OpenSSL REQUIRED)
 
 include(FetchContent)
 FetchContent_Declare(
   cpr
-  URL https://github.com/summershrimp/cpr/archive/refs/tags/1.10.5-1.tar.gz
+  URL https://codeload.github.com/summershrimp/cpr/tar.gz/refs/tags/1.10.5-1
   URL_HASH SHA256=8264839949f3724f7766a31bb4473692ac6b5e334b989bd520dac2cb0bd4bcbb
   EXCLUDE_FROM_ALL)
-if(NOT cpr_POPULATED)
-  FetchContent_Populate(cpr)
-  set(CPR_USE_SYSTEM_CURL ON)
-  set(BUILD_SHARED_LIBS OFF)
-  add_subdirectory(${cpr_SOURCE_DIR} ${cpr_BINARY_DIR} EXCLUDE_FROM_ALL)
-  if(UNIX)
-    target_compile_options(cpr PRIVATE -fPIC)
-  endif()
-endif()
+set(CPR_USE_SYSTEM_CURL ON)
+set(BUILD_SHARED_LIBS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+FetchContent_MakeAvailable(cpr)
 
-target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE OpenSSL::Crypto OpenSSL::SSL websocketpp::websocketpp cpr::cpr)
+target_link_libraries(
+  ${CMAKE_PROJECT_NAME}
+  PRIVATE OpenSSL::SSL OpenSSL::Crypto websocketpp::websocketpp Asio::Asio cpr::cpr)
 
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE ASIO_STANDALONE)
 target_include_directories(
@@ -100,3 +83,19 @@ endif()
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE ${obs-auto-subtitle_SOURCES})
 
 set_target_properties_plugin(${CMAKE_PROJECT_NAME} PROPERTIES OUTPUT_NAME ${_name})
+
+if(AUTOSUB_BUILD_TESTS)
+  enable_testing()
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  set(AUTOSUB_TEST_GRAPHICS_MODULE
+      "libobs-opengl.so"
+      CACHE STRING "Name or absolute path of the OBS graphics module used by the smoke test")
+  add_executable(autosub-module-smoke tests/module-smoke.cpp)
+  target_link_libraries(autosub-module-smoke PRIVATE OBS::libobs Qt6::Core)
+  add_test(
+    NAME autosub-module-smoke
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mock-funasr.py"
+            "$<TARGET_FILE:autosub-module-smoke>" "$<TARGET_FILE:${CMAKE_PROJECT_NAME}>" "${CMAKE_CURRENT_SOURCE_DIR}/data"
+            "${AUTOSUB_TEST_GRAPHICS_MODULE}")
+  set_tests_properties(autosub-module-smoke PROPERTIES TIMEOUT 30)
+endif()

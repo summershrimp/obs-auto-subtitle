@@ -1,21 +1,21 @@
 {
     "dependencies": {
         "obs-studio": {
-            "version": "30.0.2",
+            "version": "33.0.3",
             "baseUrl": "https://github.com/obsproject/obs-studio/archive/refs/tags",
             "label": "OBS sources",
             "hashes": {
-                "macos": "be12c3ad0a85713750d8325e4b1db75086223402d7080d0e3c2833d7c5e83c27",
-                "windows-x64": "970058c49322cfa9cd6d620abb393fed89743ba7e74bd9dbb6ebe0ea8141d9c7"
+                "macos": "b0eff217a972e1dd9951ce24d66595c723dde847461b16de07eb33d75ec34659",
+                "windows-x64": "85a9d6d3dcdb6c972a445e8f0b3c03e1db9d914e9666c3a94bf0a15df4cadce7"
             }
         },
         "prebuilt": {
-            "version": "2023-11-03",
+            "version": "2026-10-23",
             "baseUrl": "https://github.com/obsproject/obs-deps/releases/download",
             "label": "Pre-Built obs-deps",
             "hashes": {
-                "macos": "90c2fc069847ec2768dcc867c1c63b112c615ed845a907dc44acab7a97181974",
-                "windows-x64": "d0825a6fb65822c993a3059edfba70d72d2e632ef74893588cf12b1f0d329ce6"
+                "macos": "6ded92c5d97f1d1b5effa07be13cc9f539826aa9c65013a15872328e39acffbf",
+                "windows-x64": "7508972a867a0ef68c26cd8bdba61fd999edd0a92fa9eb9585774de9bf51bfbe"
             }
         },
         "openssl": {
@@ -28,15 +28,15 @@
             }
         },
         "qt6": {
-            "version": "2023-11-03",
+            "version": "2026-10-23",
             "baseUrl": "https://github.com/obsproject/obs-deps/releases/download",
             "label": "Pre-Built Qt6",
             "hashes": {
-                "macos": "ba4a7152848da0053f63427a2a2cb0a199af3992997c0db08564df6f48c9db98",
-                "windows-x64": "bc57dedf76b47119a6dce0435a2f21b35b08c8f2948b1cb34a157320f77732d1"
+                "macos": "b216560cea8497207f9fc350c713716fb84aec6b973bb0ff8ac6add7734abad5",
+                "windows-x64": "78cd7a138464bb6edcdd3b85fcd63a5a7c69e369629963f3bc395bab74fb3f47"
             },
             "debugSymbols": {
-                "windows-x64": "fd8ecd1d8cd2ef049d9f4d7fb5c134f784836d6020758094855dfa98bd025036"
+                "windows-x64": "5c97809dcb663a51e5b5f47983359d03a213a8c711c4b158a1b62429b8dff6be"
             }
         }
     },
@@ -53,5 +53,15 @@
     "email": "xm1994@gmail.com",
     "uuids": {
         "windowsApp": "19D68041-CFF2-FB26-3E63-F36BA590E7F5"
+    },
+    "testRuntimes": {
+        "linux-x86_64": {
+            "asset": "OBS-Studio-33.0.3-Ubuntu-26.04-x86_64.deb",
+            "sha256": "5056f517efafcf720047fb3848e5c04398ddbd9caea548f5e2024ed32c97689a"
+        },
+        "windows-x64": {
+            "asset": "OBS-Studio-33.0.3-Windows-x64.zip",
+            "sha256": "18a68c325adbda6f6082d5281021a8d1e35a6432842800618e8690b71925c107"
+        }
     }
 }

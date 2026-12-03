@@ -106,12 +106,12 @@ void HwCloudRASR::onDisconnected()
 	qDebug() << "WebSocket disconnected";
 }
 
-void HwCloudRASR::onSendAudioMessage(const char *data, unsigned long size)
+void HwCloudRASR::onSendAudioMessage(const QByteArray &pcm)
 {
 	if (!running) {
 		return;
 	}
-	ws.sendBinaryMessage(QByteArray::fromRawData((const char *)data, size));
+	ws.sendBinaryMessage(pcm);
 }
 
 void HwCloudRASR::onTextMessageReceived(const QString message)

@@ -25,7 +25,7 @@ function(_check_dependencies_macos)
   _check_dependencies()
 
   execute_process(COMMAND "xattr" -r -d com.apple.quarantine "${dependencies_dir}"
-                  RESULT_VARIABLE result COMMAND_ERROR_IS_FATAL ANY)
+                  OUTPUT_QUIET ERROR_QUIET)
 
   list(APPEND CMAKE_FRAMEWORK_PATH "${dependencies_dir}/Frameworks")
   set(CMAKE_FRAMEWORK_PATH

@@ -35,31 +35,14 @@ if (( ! (${skips[(Ie)all]} + ${skips[(Ie)deps]}) )) {
     sudo apt-get install ${apt_args} gcc-${${target##*-}//_/-}-linux-gnu g++-${${target##*-}//_/-}-linux-gnu
   }
 
-  sudo add-apt-repository --yes ppa:obsproject/obs-studio
-  sudo apt update
+  local runtime_asset runtime_hash obs_version runtime_file
+  runtime_asset=$(jq -er '.testRuntimes["linux-x86_64"].asset' buildspec.json)
+  runtime_hash=$(jq -er '.testRuntimes["linux-x86_64"].sha256' buildspec.json)
+  obs_version=$(jq -er '.dependencies["obs-studio"].version' buildspec.json)
+  runtime_file="/tmp/${runtime_asset}"
+  curl -fsSL --retry 3 "https://github.com/obsproject/obs-studio/releases/download/${obs_version}/${runtime_asset}" -o "${runtime_file}"
+  print "${runtime_hash}  ${runtime_file}" | sha256sum -c -
 
-  sudo apt-get install ${apt_args} \
-    build-essential \
-    libgles2-mesa-dev \
-    obs-studio
-
-  local -a _qt_packages=()
-
-  if (( QT_VERSION == 5 )) {
-    _qt_packages+=(
-      qtbase5-dev${suffix}
-      libqt5svg5-dev${suffix}
-      qtbase5-private-dev${suffix}
-      libqt5x11extras5-dev${suffix}
-    )
-  } else {
-    _qt_packages+=(
-      qt6-base-dev${suffix}
-      libqt6svg6-dev${suffix}
-      qt6-base-private-dev${suffix}
-    )
-  }
-
-  sudo apt-get install ${apt_args} ${_qt_packages}
+  sudo apt-get install ${apt_args} build-essential qt6-base-dev${suffix} "${runtime_file}"
   log_group
 }

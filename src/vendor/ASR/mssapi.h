@@ -35,7 +35,7 @@ public:
 	static void callback(MSSAPI *their, const std::string &result);
 
 private slots:
-	void onSendAudioMessage(const char *, unsigned long);
+	void onSendAudioMessage(const QByteArray &pcm);
 	void onStart();
 	void onStop();
 
