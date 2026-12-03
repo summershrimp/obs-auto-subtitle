@@ -64,12 +64,19 @@ function(_setup_obs_studio)
     endif()
   elseif(OS_MACOS)
     string(REPLACE ";" "\\;" _obs_architectures "${CMAKE_OSX_ARCHITECTURES}")
-    set(_obs_platform_args -G Xcode "-DCMAKE_OSX_ARCHITECTURES:STRING=${_obs_architectures}"
-                           "-DCMAKE_OSX_DEPLOYMENT_TARGET:STRING=${CMAKE_OSX_DEPLOYMENT_TARGET}")
+    # Build the SDK without Xcode: its universal object-library paths can contain both arch names.
+    set(_obs_platform_args
+        -G "Unix Makefiles" "-DCMAKE_BUILD_TYPE:STRING=Release"
+        "-DCMAKE_OSX_ARCHITECTURES:STRING=${_obs_architectures}"
+        "-DCMAKE_OSX_DEPLOYMENT_TARGET:STRING=${CMAKE_OSX_DEPLOYMENT_TARGET}")
   endif()
 
   set(_obs_source_dir "${dependencies_dir}/${_obs_destination}")
-  set(_obs_build_dir "${_obs_source_dir}/build_${arch}")
+  if(OS_MACOS)
+    set(_obs_build_dir "${_obs_source_dir}/build_${arch}_makefiles")
+  else()
+    set(_obs_build_dir "${_obs_source_dir}/build_${arch}")
+  endif()
   message(STATUS "Configure ${label} (${arch})")
   execute_process(
     COMMAND
