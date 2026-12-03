@@ -17,6 +17,10 @@ find_package(libobs 33 REQUIRED CONFIG)
 find_package(Qt6 REQUIRED COMPONENTS Core Network Widgets)
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE OBS::libobs Qt6::Core Qt6::Network Qt6::Widgets)
 set_target_properties(${CMAKE_PROJECT_NAME} PROPERTIES AUTOMOC ON)
+if(APPLE)
+  # Xcode exports deployment targets for several SDKs; avoid the standalone moc compiler probe.
+  set_target_properties(${CMAKE_PROJECT_NAME} PROPERTIES AUTOMOC_COMPILER_PREDEFINES OFF)
+endif()
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake/Modules")
 
