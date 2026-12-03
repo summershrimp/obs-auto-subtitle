@@ -82,12 +82,12 @@ void XFRtASR::onDisconnected()
 	qDebug() << "WebSocket disconnected";
 }
 
-void XFRtASR::onSendAudioMessage(const char *data, unsigned long size)
+void XFRtASR::onSendAudioMessage(const QByteArray &pcm)
 {
 	if (!running) {
 		return;
 	}
-	ws.sendBinaryMessage(QByteArray::fromRawData((const char *)data, size));
+	ws.sendBinaryMessage(pcm);
 }
 
 void XFRtASR::onTextMessageReceived(const QString message)

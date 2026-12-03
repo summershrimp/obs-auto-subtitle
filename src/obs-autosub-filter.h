@@ -19,6 +19,8 @@ along with this program; If not, see <https://www.gnu.org/licenses/>
 #ifndef OBS_AUTOSUB_FILTER_H
 #define OBS_AUTOSUB_FILTER_H
 
+#include <mutex>
+#include <string>
 #include <media-io/audio-resampler.h>
 #include <util/platform.h>
 #include "builder/base/TransBuilderBase.h"
@@ -64,7 +66,7 @@ struct autosub_filter {
 	QStringList chatlog_trans;
 	bool running = false;
 
-	int provider;
+	int provider = -1;
 	struct {
 		QString appId;
 		QString apiKey;
@@ -92,19 +94,19 @@ struct autosub_filter {
 	audio_resampler_t *resampler = nullptr;
 	std::mutex resampler_update_lock;
 
-	const char *text_source_name = nullptr;
+	std::string text_source_name;
 	std::mutex text_source_update_lock;
 	obs_weak_source_t *text_source = nullptr;
 	uint64_t text_source_last_update = 0;
 	uint64_t last_update_time = os_gettime_ns();
 
-	bool enable_trans;
-	int trans_provider;
+	bool enable_trans = false;
+	int trans_provider = -1;
 
 	std::shared_ptr<TransBase> translator = nullptr;
 	std::mutex lock_trans;
 
-	const char *trans_source_name = nullptr;
+	std::string trans_source_name;
 	std::mutex trans_source_update_lock;
 	obs_weak_source_t *trans_source = nullptr;
 	uint64_t trans_source_last_update = 0;

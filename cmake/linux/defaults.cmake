@@ -18,6 +18,7 @@ set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-${CM
 
 set(CPACK_GENERATOR "DEB")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "obs-studio (>= 33.0.3), obs-studio (<< 34~)")
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER "${PLUGIN_EMAIL}")
 set(CPACK_SET_DESTDIR ON)
 
@@ -43,44 +44,3 @@ set(CPACK_SOURCE_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSIO
 set(CPACK_ARCHIVE_THREADS 0)
 
 include(CPack)
-
-find_package(libobs QUIET)
-
-if(NOT TARGET OBS::libobs)
-  find_package(LibObs REQUIRED)
-  add_library(OBS::libobs ALIAS libobs)
-
-  if(ENABLE_FRONTEND_API)
-    find_path(
-      obs-frontend-api_INCLUDE_DIR
-      NAMES obs-frontend-api.h
-      PATHS /usr/include /usr/local/include
-      PATH_SUFFIXES obs)
-
-    find_library(
-      obs-frontend-api_LIBRARY
-      NAMES obs-frontend-api
-      PATHS /usr/lib /usr/local/lib)
-
-    if(obs-frontend-api_LIBRARY)
-      if(NOT TARGET OBS::obs-frontend-api)
-        if(IS_ABSOLUTE "${obs-frontend-api_LIBRARY}")
-          add_library(OBS::obs-frontend-api UNKNOWN IMPORTED)
-          set_property(TARGET OBS::obs-frontend-api PROPERTY IMPORTED_LOCATION "${obs-frontend-api_LIBRARY}")
-        else()
-          add_library(OBS::obs-frontend-api INTERFACE IMPORTED)
-          set_property(TARGET OBS::obs-frontend-api PROPERTY IMPORTED_LIBNAME "${obs-frontend-api_LIBRARY}")
-        endif()
-
-        set_target_properties(OBS::obs-frontend-api PROPERTIES INTERFACE_INCLUDE_DIRECTORIES
-                                                               "${obs-frontend-api_INCLUDE_DIR}")
-      endif()
-    endif()
-  endif()
-
-  macro(find_package)
-    if(NOT "${ARGV0}" STREQUAL libobs AND NOT "${ARGV0}" STREQUAL obs-frontend-api)
-      _find_package(${ARGV})
-    endif()
-  endmacro()
-endif()

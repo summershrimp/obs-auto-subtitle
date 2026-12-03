@@ -41,6 +41,7 @@ class QWebsocketpp : public QObject {
 	Q_OBJECT
 public:
 	QWebsocketpp(QObject *parent = nullptr);
+	~QWebsocketpp() override;
 	qint64 sendBinaryMessage(const QByteArray &data);
 	qint64 sendTextMessage(const QString &message);
 	QString errorString() const;
@@ -67,8 +68,9 @@ private:
 		       core_client::message_type::ptr msg);
 	std::shared_ptr<tls_client> wss_client;
 	std::shared_ptr<no_tls_client> ws_client;
+	void stopThread();
 	std::thread run_thread;
-	int client_is_tls;
+	bool client_is_tls = false;
 	websocketpp::connection_hdl hdl;
 	QString cacert_path;
 	bool running = false;

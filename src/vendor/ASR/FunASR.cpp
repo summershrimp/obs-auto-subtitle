@@ -93,13 +93,12 @@ void FunASR::onDisconnected()
 	qDebug() << "WebSocket disconnected";
 }
 
-void FunASR::onSendAudioMessage(const char *data, unsigned long size)
+void FunASR::onSendAudioMessage(const QByteArray &pcm)
 {
-	qDebug() << "send audio message";
 	if (!running) {
 		return;
 	}
-	ws.sendBinaryMessage(QByteArray::fromRawData(data, size));
+	ws.sendBinaryMessage(pcm);
 }
 
 void FunASR::onTextMessageReceived(const QString message)

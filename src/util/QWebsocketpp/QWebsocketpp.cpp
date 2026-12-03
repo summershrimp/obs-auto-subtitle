@@ -243,6 +243,22 @@ QWebsocketpp::QWebsocketpp(QObject *parent) : QObject(parent)
 	cacert_path = default_cacert_path;
 }
 
+QWebsocketpp::~QWebsocketpp()
+{
+	stopThread();
+}
+
+void QWebsocketpp::stopThread()
+{
+	if (!run_thread.joinable())
+		return;
+	if (client_is_tls)
+		wss_client->stop();
+	else
+		ws_client->stop();
+	run_thread.join();
+}
+
 qint64 QWebsocketpp::sendBinaryMessage(const QByteArray &data)
 {
 	std::lock_guard<std::mutex> lock(running_lck);
@@ -293,6 +309,8 @@ QString QWebsocketpp::errorString() const
 void QWebsocketpp::close(unsigned short closeCode, const QString &reason)
 {
 	std::lock_guard<std::mutex> lock(running_lck);
+	if (!running)
+		return;
 	try {
 		if (client_is_tls) {
 			wss_client->close(hdl, closeCode, reason.toStdString());
@@ -343,6 +361,7 @@ void QWebsocketpp::open(const QNetworkRequest &request)
 		}
 	}
 
+	stopThread();
 	if (request.url().toString().startsWith("ws://")) {
 		client_is_tls = 0;
 	} else if (request.url().toString().startsWith("wss://")) {
@@ -354,6 +373,9 @@ void QWebsocketpp::open(const QNetworkRequest &request)
 	if (client_is_tls) {
 		wss_client = std::make_shared<tls_client>();
 		wss_client->init_asio();
+		wss_client->clear_access_channels(
+			websocketpp::log::alevel::frame_header |
+			websocketpp::log::alevel::frame_payload);
 		wss_client->set_tls_init_handler(
 			std::bind(&on_tls_init, std::placeholders::_1,
 				  request.url().host().toStdString(),
@@ -416,6 +438,9 @@ void QWebsocketpp::open(const QNetworkRequest &request)
 	} else {
 		ws_client = std::make_shared<no_tls_client>();
 		ws_client->init_asio();
+		ws_client->clear_access_channels(
+			websocketpp::log::alevel::frame_header |
+			websocketpp::log::alevel::frame_payload);
 		ws_client->set_message_handler(std::bind(
 			&QWebsocketpp::onMessage, this, std::placeholders::_1,
 			std::placeholders::_2));
@@ -480,5 +505,4 @@ void QWebsocketpp::open(const QNetworkRequest &request)
 			qDebug() << "asio system_error:" << e.what();
 		}
 	});
-	run_thread.detach();
 }

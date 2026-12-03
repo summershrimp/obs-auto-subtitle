@@ -55,57 +55,34 @@ function(_check_deps_version version)
   endforeach()
 endfunction()
 
-# _setup_obs_studio: Create obs-studio build project, then build libobs and obs-frontend-api
+# The SDK Development component exports both libobs and obs-frontend-api.
 function(_setup_obs_studio)
-  if(NOT libobs_DIR)
-    set(_is_fresh --fresh)
-  endif()
-
   if(OS_WINDOWS)
-    set(_cmake_generator "${CMAKE_GENERATOR}")
-    set(_cmake_arch "-A ${arch}")
-    set(_cmake_extra "-DCMAKE_SYSTEM_VERSION=${CMAKE_SYSTEM_VERSION} -DCMAKE_ENABLE_SCRIPTING=OFF")
-    set(_cmake_version "2.0.0")
+    set(_obs_platform_args -G "${CMAKE_GENERATOR}" -A "${CMAKE_GENERATOR_PLATFORM}")
+    if(CMAKE_GENERATOR_TOOLSET)
+      list(APPEND _obs_platform_args -T "${CMAKE_GENERATOR_TOOLSET}")
+    endif()
   elseif(OS_MACOS)
-    set(_cmake_generator "Xcode")
-    set(_cmake_arch "-DCMAKE_OSX_ARCHITECTURES:STRING='arm64;x86_64'")
-    set(_cmake_extra "-DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}")
-    set(_cmake_version "3.0.0")
+    # The published macOS plugin is universal. Set both slices explicitly in the SDK subproject.
+    set(_obs_platform_args -G Xcode "-DCMAKE_OSX_ARCHITECTURES:STRING=arm64\;x86_64"
+                           "-DCMAKE_OSX_DEPLOYMENT_TARGET:STRING=${CMAKE_OSX_DEPLOYMENT_TARGET}")
   endif()
 
+  set(_obs_source_dir "${dependencies_dir}/${_obs_destination}")
+  set(_obs_build_dir "${_obs_source_dir}/build_${arch}")
   message(STATUS "Configure ${label} (${arch})")
   execute_process(
     COMMAND
-      "${CMAKE_COMMAND}" -S "${dependencies_dir}/${_obs_destination}" -B
-      "${dependencies_dir}/${_obs_destination}/build_${arch}" -G ${_cmake_generator} "${_cmake_arch}"
-      -DOBS_CMAKE_VERSION:STRING=${_cmake_version} -DENABLE_PLUGINS:BOOL=OFF -DENABLE_UI:BOOL=OFF
-      -DOBS_VERSION_OVERRIDE:STRING=${_obs_version} "-DCMAKE_PREFIX_PATH='${CMAKE_PREFIX_PATH}'" ${_is_fresh}
-      ${_cmake_extra}
-    RESULT_VARIABLE _process_result COMMAND_ERROR_IS_FATAL ANY
-    OUTPUT_QUIET)
-  message(STATUS "Configure ${label} (${arch}) - done")
+      "${CMAKE_COMMAND}" -S "${_obs_source_dir}" -B "${_obs_build_dir}" ${_obs_platform_args}
+      -DENABLE_FRONTEND:BOOL=OFF -DENABLE_CORE_MODULES:BOOL=OFF -DENABLE_SCRIPTING:BOOL=OFF -DENABLE_BROWSER:BOOL=OFF
+      -DOBS_VERSION_OVERRIDE:STRING=${_obs_version} "-DCMAKE_PREFIX_PATH:STRING=${CMAKE_PREFIX_PATH}"
+      COMMAND_ERROR_IS_FATAL ANY)
 
-  message(STATUS "Build ${label} (${arch})")
-  execute_process(
-    COMMAND "${CMAKE_COMMAND}" --build build_${arch} --target obs-frontend-api --config Debug --parallel
-    WORKING_DIRECTORY "${dependencies_dir}/${_obs_destination}"
-    RESULT_VARIABLE _process_result COMMAND_ERROR_IS_FATAL ANY
-    OUTPUT_QUIET)
-  message(STATUS "Build ${label} (${arch}) - done")
-
-  message(STATUS "Install ${label} (${arch})")
-  if(OS_WINDOWS)
-    set(_cmake_extra "--component obs_libraries")
-  else()
-    set(_cmake_extra "")
-  endif()
-  execute_process(
-    COMMAND "${CMAKE_COMMAND}" --install build_${arch} --component Development --config Debug --prefix
-            "${dependencies_dir}" ${_cmake_extra}
-    WORKING_DIRECTORY "${dependencies_dir}/${_obs_destination}"
-    RESULT_VARIABLE _process_result COMMAND_ERROR_IS_FATAL ANY
-    OUTPUT_QUIET)
-  message(STATUS "Install ${label} (${arch}) - done")
+  message(STATUS "Build and install ${label} (${arch})")
+  execute_process(COMMAND "${CMAKE_COMMAND}" --build "${_obs_build_dir}" --target obs-frontend-api --config Release
+                          --parallel 3 COMMAND_ERROR_IS_FATAL ANY)
+  execute_process(COMMAND "${CMAKE_COMMAND}" --install "${_obs_build_dir}" --component Development --config Release
+                          --prefix "${dependencies_dir}" COMMAND_ERROR_IS_FATAL ANY)
 endfunction()
 
 # _check_dependencies: Fetch and extract pre-built OBS build dependencies
@@ -175,8 +152,8 @@ function(_check_dependencies)
       list(GET download_status 1 error_message)
       if(error_code GREATER 0)
         message(STATUS "Downloading ${url} - Failure")
-        message(FATAL_ERROR "Unable to download ${url}, failed with error: ${error_message}")
         file(REMOVE "${dependencies_dir}/${file}")
+        message(FATAL_ERROR "Unable to download ${url}, failed with error: ${error_message}")
       else()
         message(STATUS "Downloading ${url} - done")
       endif()

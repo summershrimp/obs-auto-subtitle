@@ -49,7 +49,7 @@ private slots:
 	void onConnected();
 	void onDisconnected();
 	void onTextMessageReceived(const QString message);
-	void onSendAudioMessage(const char *, unsigned long);
+	void onSendAudioMessage(const QByteArray &pcm);
 	void onResult(QString message, int type);
 	void onError(QAbstractSocket::SocketError error);
 

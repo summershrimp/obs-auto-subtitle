@@ -20,6 +20,7 @@ along with this program; If not, see <https://www.gnu.org/licenses/>
 #define OBS_AUTO_SUBTITLE_ASRBASE_H
 #include <functional>
 #include <QString>
+#include <QByteArray>
 #include <QObject>
 #include <QMap>
 
@@ -60,7 +61,7 @@ protected:
 	QMap<QString, QString> params;
 
 signals:
-	void sendAudioMessage(const char *, unsigned long);
+	void sendAudioMessage(const QByteArray &pcm);
 	void start();
 	void stop();
 

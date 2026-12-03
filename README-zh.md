@@ -14,6 +14,20 @@ OBS自动字幕插件，一边讲话一边自动生成字幕！
 ## Downloads
 Windows/macOS 系统的安装包可以从 [Releases](https://github.com/summershrimp/obs-auto-subtitle/releases) 页面下载。
 
+## OBS Studio 33.0.3 安装
+
+安装前先退出 OBS，原有滤镜 ID 和配置项保持不变。
+
+- **Windows x64：** 运行安装程序，或将 ZIP 中的 `plugins` 目录解压到
+  `%ProgramData%\obs-studio`。便携版解压到 OBS 根目录。DLL 和
+  `data` 目录都应直接位于 `plugins/obs-auto-subtitle/` 下。
+- **macOS：** 将 `obs-auto-subtitle.plugin` 放入
+  `~/Library/Application Support/obs-studio/plugins/`。
+- **Ubuntu 26.04 x86_64：** 使用与 OBS 官方 33.0.3 `.deb` 配套构建的软件包，
+  不用于 Flatpak 版 OBS。
+
+构建命令和测试范围见[英文构建说明](README.md#build-and-smoke-test)。
+
 ## 使用说明
 ### 创建文字源
 创建 **文本（GDI+/Freetype2）** 文字源 ~~**文本（Freetype2）** 文字源（Windows版OBS在过时源中）~~，并调整相关设置。推荐设置最大宽度为画布宽度 （仅freetype），推荐修改源名称。

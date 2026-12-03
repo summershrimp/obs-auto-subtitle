@@ -113,12 +113,12 @@ void AliNLS::onDisconnected()
 	qDebug() << "WebSocket disconnected";
 }
 
-void AliNLS::onSendAudioMessage(const char *data, unsigned long size)
+void AliNLS::onSendAudioMessage(const QByteArray &pcm)
 {
 	if (!running) {
 		return;
 	}
-	ws.sendBinaryMessage(QByteArray::fromRawData(data, size));
+	ws.sendBinaryMessage(pcm);
 }
 
 void AliNLS::onTextMessageReceived(const QString message)
