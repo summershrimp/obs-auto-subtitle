@@ -33,7 +33,8 @@ for migration behavior.
 ### Build and smoke test
 
 Windows uses CMake 4.2+ and Visual Studio 2026 with the v143 14.44 toolset
-and Windows SDK 10.0.26100.0. Run the `windows-x64` configure/build preset.
+and Windows SDK 10.0.26100.0. Install the matching C++ ATL component
+(`Microsoft.VisualStudio.Component.VC.14.44.17.14.ATL`) for the Speech API. Run the `windows-x64` configure/build preset.
 The CI packaging step checks that the staged module initializes and registers
 `autosub_filter` in the official OBS runtime.
 

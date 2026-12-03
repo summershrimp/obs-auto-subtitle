@@ -73,6 +73,7 @@ set(obs-auto-subtitle_SOURCES
     src/vendor/Trans/GScriptTrans.cpp)
 
 if(WIN32)
+  target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE sapi)
   set(obs-auto-subtitle_SOURCES
       ${obs-auto-subtitle_SOURCES} src/builder/ASR/MSSAPIBuilder.cpp
       src/vendor/ASR/mssapi-captions/captions-handler.cpp src/vendor/ASR/mssapi-captions/captions-mssapi.cpp

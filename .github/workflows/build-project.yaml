@@ -262,6 +262,25 @@ jobs:
           "pluginName=${ProductName}" >> $env:GITHUB_OUTPUT
           "pluginVersion=${ProductVersion}" >> $env:GITHUB_OUTPUT
 
+      - name: Install matching ATL headers for Windows Speech API
+        run: |
+          $installerRoot = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer'
+          $vswhere = Join-Path $installerRoot 'vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -version '[18.0,19.0)' -property installationPath
+          if (-not $vs) { throw 'Visual Studio 2026 not found' }
+          $atlHeader = Join-Path $vs 'VC/Tools/MSVC/14.44.*/atlmfc/include/atlbase.h'
+          if (-not (Test-Path $atlHeader)) {
+            $installer = Join-Path $installerRoot 'setup.exe'
+            $installerArgs = @('modify', '--installPath', ('"{0}"' -f $vs),
+                      '--add', 'Microsoft.VisualStudio.Component.VC.14.44.17.14.ATL',
+                      '--quiet', '--norestart')
+            $result = Start-Process $installer -ArgumentList $installerArgs -Wait -PassThru
+            if ($result.ExitCode -notin @(0, 3010)) {
+              throw "Visual Studio ATL installation failed with exit code $($result.ExitCode)"
+            }
+          }
+          if (-not (Test-Path $atlHeader)) { throw 'ATL headers for v143 14.44 not found' }
+
       - name: Build Plugin 🧱
         uses: ./.github/actions/build-plugin
         with:
